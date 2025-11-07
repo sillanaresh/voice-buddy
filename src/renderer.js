@@ -67,7 +67,8 @@ async function startRecording() {
       stream.getTracks().forEach(track => track.stop());
     };
 
-    mediaRecorder.start();
+    // Start recording with timeslice to ensure data is captured
+    mediaRecorder.start(100); // Capture data every 100ms
     isRecording = true;
 
     // Update UI
@@ -112,6 +113,11 @@ async function transcribeAudio(audioBlob, mimeType) {
     console.log('File size:', buffer.length, 'bytes');
     console.log('Mime type:', mimeType);
     console.log('Selected model:', selectedModel);
+
+    // Check if audio file is too small (likely empty or corrupted)
+    if (buffer.length < 2000) {
+      throw new Error('Recording too short or empty. Please record for at least 1-2 seconds.');
+    }
 
     // Create form data with proper options
     const formData = new FormData();
