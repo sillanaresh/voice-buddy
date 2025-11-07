@@ -92,15 +92,24 @@ async function transcribeAudio(audioBlob) {
     const arrayBuffer = await audioBlob.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
 
-    // Save temporary file
+    // Save temporary file - using .wav extension for better compatibility
     const tempDir = os.tmpdir();
-    const tempFile = path.join(tempDir, `voice-buddy-${Date.now()}.webm`);
+    const tempFile = path.join(tempDir, `voice-buddy-${Date.now()}.wav`);
     fs.writeFileSync(tempFile, buffer);
+
+    console.log('Audio file saved:', tempFile);
+    console.log('File size:', buffer.length, 'bytes');
+    console.log('Selected model:', selectedModel);
 
     // Create form data
     const formData = new FormData();
-    formData.append('file', fs.createReadStream(tempFile));
+    formData.append('file', fs.createReadStream(tempFile), {
+      filename: 'audio.wav',
+      contentType: 'audio/wav'
+    });
     formData.append('model', selectedModel);
+
+    console.log('Sending request to OpenAI...');
 
     // Call OpenAI Whisper API
     const response = await axios.post(
@@ -114,23 +123,42 @@ async function transcribeAudio(audioBlob) {
       }
     );
 
+    console.log('Transcription successful!');
+
     // Clean up temp file
-    fs.unlinkSync(tempFile);
+    try {
+      fs.unlinkSync(tempFile);
+    } catch (e) {
+      console.log('Could not delete temp file:', e.message);
+    }
 
     // Display transcript
     const transcript = response.data.text;
     displayTranscript(transcript);
 
   } catch (error) {
-    console.error('Transcription error:', error);
+    console.error('Transcription error details:', error);
     let errorMsg = 'Failed to transcribe audio.';
 
     if (error.response) {
+      console.error('Response status:', error.response.status);
+      console.error('Response data:', error.response.data);
+
       if (error.response.status === 401) {
         errorMsg = 'API key invalid. Please check configuration.';
       } else if (error.response.status === 429) {
         errorMsg = 'API rate limit reached. Please try again later.';
+      } else if (error.response.status === 400) {
+        errorMsg = 'Invalid audio format. ' + (error.response.data?.error?.message || '');
+      } else {
+        errorMsg = `Error ${error.response.status}: ` + (error.response.data?.error?.message || 'Unknown error');
       }
+    } else if (error.request) {
+      console.error('No response received');
+      errorMsg = 'Network error. Check your internet connection.';
+    } else {
+      console.error('Error message:', error.message);
+      errorMsg = 'Error: ' + error.message;
     }
 
     showError(errorMsg);
