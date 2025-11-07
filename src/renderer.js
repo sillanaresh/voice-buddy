@@ -9,6 +9,9 @@ const { promisify } = require('util');
 const execPromise = promisify(exec);
 const ffmpegPath = require('@ffmpeg-installer/ffmpeg').path;
 
+console.log('=== VoiceBuddy Renderer Loaded - Version with Buffer Fix ===');
+console.log('FFmpeg path:', ffmpegPath);
+
 let mediaRecorder;
 let audioChunks = [];
 let isRecording = false;

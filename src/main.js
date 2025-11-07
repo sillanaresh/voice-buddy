@@ -21,8 +21,8 @@ function createWindow() {
 
   mainWindow.loadFile('src/index.html');
 
-  // Open DevTools for debugging (remove this in production)
-  mainWindow.webContents.openDevTools({ mode: 'detach' });
+  // Open DevTools for debugging - disabled for now
+  // mainWindow.webContents.openDevTools({ mode: 'detach' });
 
   // Center the window on screen
   mainWindow.center();
