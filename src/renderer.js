@@ -1,9 +1,7 @@
 const { ipcRenderer } = require('electron');
 
-console.log('=== VoiceBuddy Renderer Loaded - Main Process Transcription ===');
+console.log('=== VoiceBuddy Renderer Loaded - Sox Recording ===');
 
-let mediaRecorder;
-let audioChunks = [];
 let isRecording = false;
 let selectedModel = 'whisper-1';
 
@@ -29,56 +27,22 @@ async function toggleRecording() {
 
 async function startRecording() {
   try {
-    const stream = await navigator.mediaDevices.getUserMedia({
-      audio: {
-        echoCancellation: true,
-        noiseSuppression: true,
-        sampleRate: 44100
-      }
-    });
-
-    console.log('Microphone stream obtained');
+    console.log('Renderer: Starting sox recording...');
 
     // Reset UI
     document.getElementById('transcriptArea').classList.remove('visible');
     document.getElementById('error').textContent = '';
-    audioChunks = [];
 
-    // Try to use the best available audio format
-    let mimeType = 'audio/webm';
-    if (MediaRecorder.isTypeSupported('audio/mp4')) {
-      mimeType = 'audio/mp4';
-    } else if (MediaRecorder.isTypeSupported('audio/webm;codecs=opus')) {
-      mimeType = 'audio/webm;codecs=opus';
+    // Start recording in main process using sox
+    const result = await ipcRenderer.invoke('start-recording');
+
+    if (!result.success) {
+      showError('Failed to start recording: ' + result.error);
+      return;
     }
 
-    console.log('Using audio format:', mimeType);
-    mediaRecorder = new MediaRecorder(stream, {
-      mimeType: mimeType,
-      audioBitsPerSecond: 128000
-    });
-
-    mediaRecorder.ondataavailable = (event) => {
-      console.log('Audio data chunk received, size:', event.data.size);
-      if (event.data.size > 0) {
-        audioChunks.push(event.data);
-      }
-    };
-
-    mediaRecorder.onstop = async () => {
-      console.log('Recording stopped. Total chunks:', audioChunks.length);
-      const audioBlob = new Blob(audioChunks, { type: mimeType });
-      console.log('Audio blob size:', audioBlob.size, 'bytes');
-      await transcribeAudio(audioBlob, mimeType);
-
-      // Stop all tracks
-      stream.getTracks().forEach(track => track.stop());
-    };
-
-    // Start recording - no timeslice to get full quality
-    mediaRecorder.start(); // Will capture all data on stop
     isRecording = true;
-    console.log('Recording started');
+    console.log('Renderer: Recording started');
 
     // Update UI
     document.getElementById('recordBtn').classList.add('recording');
@@ -88,42 +52,44 @@ async function startRecording() {
 
   } catch (error) {
     console.error('Error starting recording:', error);
-    showError('Microphone access denied. Please enable in System Preferences.');
+    showError('Failed to start recording: ' + error.message);
   }
 }
 
 async function stopRecording() {
-  if (mediaRecorder && isRecording) {
-    mediaRecorder.stop();
+  if (!isRecording) return;
+
+  try {
+    console.log('Renderer: Stopping recording...');
     isRecording = false;
 
     // Update UI
     document.getElementById('recordBtn').classList.remove('recording');
     document.getElementById('recordBtn').textContent = 'Start Recording';
-    document.getElementById('status').textContent = 'Transcribing...';
+    document.getElementById('status').textContent = 'Processing...';
     document.getElementById('status').classList.remove('recording');
-  }
-}
 
-async function transcribeAudio(audioBlob, mimeType) {
-  try {
-    console.log('Renderer: Preparing audio for transcription');
+    // Stop recording in main process
+    const result = await ipcRenderer.invoke('stop-recording');
 
-    const arrayBuffer = await audioBlob.arrayBuffer();
-    const audioData = Array.from(new Uint8Array(arrayBuffer));
+    if (!result.success) {
+      showError('Failed to stop recording: ' + result.error);
+      document.getElementById('status').textContent = 'Ready to record';
+      return;
+    }
 
-    console.log('Renderer: Audio size:', audioData.length, 'bytes');
-    console.log('Renderer: Calling main process for transcription...');
+    console.log('Renderer: Recording stopped, transcribing...');
+    document.getElementById('status').textContent = 'Transcribing...';
 
-    // Call main process to handle transcription (more reliable)
-    const result = await ipcRenderer.invoke('transcribe-audio', audioData, mimeType);
+    // Transcribe the audio file
+    const transcribeResult = await ipcRenderer.invoke('transcribe-audio', result.file);
 
-    if (result.success) {
+    if (transcribeResult.success) {
       console.log('Renderer: Transcription successful!');
-      displayTranscript(result.text);
+      displayTranscript(transcribeResult.text);
     } else {
-      console.error('Renderer: Transcription failed:', result.error);
-      showError('Transcription failed: ' + result.error);
+      console.error('Renderer: Transcription failed:', transcribeResult.error);
+      showError('Transcription failed: ' + transcribeResult.error);
       document.getElementById('status').textContent = 'Ready to record';
     }
 

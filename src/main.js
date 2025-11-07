@@ -82,6 +82,69 @@ ipcMain.handle('copy-to-clipboard', (event, text) => {
   return true;
 });
 
+// Recording state
+let recordingProcess = null;
+let recordingFile = null;
+
+// Start recording with sox
+ipcMain.handle('start-recording', async () => {
+  try {
+    const tempDir = os.tmpdir();
+    recordingFile = path.join(tempDir, `voice-buddy-${Date.now()}.wav`);
+
+    console.log('Main process: Starting sox recording...');
+    console.log('Main process: Output file:', recordingFile);
+
+    // Start sox recording process in background
+    recordingProcess = exec(`rec -V0 "${recordingFile}" rate 16k channels 1`, (error) => {
+      if (error && error.signal !== 'SIGTERM') {
+        console.error('Recording error:', error);
+      }
+    });
+
+    return { success: true, message: 'Recording started' };
+  } catch (error) {
+    console.error('Main process: Failed to start recording:', error);
+    return { success: false, error: error.message };
+  }
+});
+
+// Stop recording
+ipcMain.handle('stop-recording', async () => {
+  try {
+    if (!recordingProcess) {
+      return { success: false, error: 'No active recording' };
+    }
+
+    console.log('Main process: Stopping recording...');
+
+    // Stop the recording process
+    recordingProcess.kill('SIGTERM');
+
+    // Wait a bit for file to be written
+    await new Promise(resolve => setTimeout(resolve, 500));
+
+    // Check if file exists and has content
+    if (!fs.existsSync(recordingFile)) {
+      return { success: false, error: 'Recording file not created' };
+    }
+
+    const stats = fs.statSync(recordingFile);
+    console.log('Main process: Recording file size:', stats.size, 'bytes');
+
+    if (stats.size < 1000) {
+      return { success: false, error: 'Recording too short' };
+    }
+
+    recordingProcess = null;
+    return { success: true, file: recordingFile };
+
+  } catch (error) {
+    console.error('Main process: Failed to stop recording:', error);
+    return { success: false, error: error.message };
+  }
+});
+
 // Convert audio to MP3
 async function convertToMp3(inputFile, outputFile) {
   const command = `"${ffmpegPath}" -i "${inputFile}" -codec:a libmp3lame -b:a 128k "${outputFile}"`;
@@ -91,25 +154,20 @@ async function convertToMp3(inputFile, outputFile) {
   return outputFile;
 }
 
-// Handle transcription in main process (more reliable than renderer)
-ipcMain.handle('transcribe-audio', async (event, audioData, mimeType) => {
-  let tempFile;
+// Handle transcription in main process
+ipcMain.handle('transcribe-audio', async (event, wavFile) => {
   let mp3File;
 
   try {
-    console.log('Main process: Received audio data, size:', audioData.length, 'bytes');
+    console.log('Main process: Transcribing file:', wavFile);
 
-    const extension = mimeType.includes('mp4') ? 'mp4' : 'webm';
-    const tempDir = os.tmpdir();
-
-    // Save WebM file
-    tempFile = path.join(tempDir, `voice-buddy-${Date.now()}.${extension}`);
-    fs.writeFileSync(tempFile, Buffer.from(audioData));
-    console.log('Main process: Saved temp file:', tempFile);
+    const stats = fs.statSync(wavFile);
+    console.log('Main process: WAV file size:', stats.size, 'bytes');
 
     // Convert to MP3
+    const tempDir = os.tmpdir();
     mp3File = path.join(tempDir, `voice-buddy-${Date.now()}.mp3`);
-    await convertToMp3(tempFile, mp3File);
+    await convertToMp3(wavFile, mp3File);
 
     const mp3Buffer = fs.readFileSync(mp3File);
     console.log('Main process: MP3 size:', mp3Buffer.length, 'bytes');
@@ -138,7 +196,7 @@ ipcMain.handle('transcribe-audio', async (event, audioData, mimeType) => {
 
     // Cleanup
     try {
-      if (tempFile && fs.existsSync(tempFile)) fs.unlinkSync(tempFile);
+      if (wavFile && fs.existsSync(wavFile)) fs.unlinkSync(wavFile);
       if (mp3File && fs.existsSync(mp3File)) fs.unlinkSync(mp3File);
     } catch (e) {
       console.log('Cleanup error:', e.message);
@@ -155,7 +213,7 @@ ipcMain.handle('transcribe-audio', async (event, audioData, mimeType) => {
 
     // Cleanup on error
     try {
-      if (tempFile && fs.existsSync(tempFile)) fs.unlinkSync(tempFile);
+      if (wavFile && fs.existsSync(wavFile)) fs.unlinkSync(wavFile);
       if (mp3File && fs.existsSync(mp3File)) fs.unlinkSync(mp3File);
     } catch (e) {}
 
