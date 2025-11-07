@@ -4,6 +4,10 @@ const FormData = require('form-data');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
+const ffmpeg = require('fluent-ffmpeg');
+const ffmpegPath = require('@ffmpeg-installer/ffmpeg').path;
+
+ffmpeg.setFfmpegPath(ffmpegPath);
 
 let mediaRecorder;
 let audioChunks = [];
@@ -96,7 +100,27 @@ async function stopRecording() {
   }
 }
 
+function convertToMp3(inputFile, outputFile) {
+  return new Promise((resolve, reject) => {
+    ffmpeg(inputFile)
+      .toFormat('mp3')
+      .audioBitrate('128k')
+      .on('end', () => {
+        console.log('Audio conversion complete');
+        resolve(outputFile);
+      })
+      .on('error', (err) => {
+        console.error('Conversion error:', err);
+        reject(err);
+      })
+      .save(outputFile);
+  });
+}
+
 async function transcribeAudio(audioBlob, mimeType) {
+  let tempFile;
+  let mp3File;
+
   try {
     // Get file extension from mime type
     const extension = mimeType.includes('mp4') ? 'mp4' : 'webm';
@@ -106,7 +130,7 @@ async function transcribeAudio(audioBlob, mimeType) {
 
     // Save temporary file
     const tempDir = os.tmpdir();
-    const tempFile = path.join(tempDir, `voice-buddy-${Date.now()}.${extension}`);
+    tempFile = path.join(tempDir, `voice-buddy-${Date.now()}.${extension}`);
     fs.writeFileSync(tempFile, buffer);
 
     console.log('Audio file saved:', tempFile);
@@ -119,13 +143,22 @@ async function transcribeAudio(audioBlob, mimeType) {
       throw new Error('Recording too short or empty. Please record for at least 1-2 seconds.');
     }
 
-    // Create form data with proper options
+    // Convert to MP3 for better OpenAI compatibility
+    mp3File = path.join(tempDir, `voice-buddy-${Date.now()}.mp3`);
+    console.log('Converting audio to MP3...');
+    await convertToMp3(tempFile, mp3File);
+
+    // Check converted file size
+    const mp3Stats = fs.statSync(mp3File);
+    console.log('MP3 file size:', mp3Stats.size, 'bytes');
+
+    // Create form data with MP3 file
     const formData = new FormData();
-    formData.append('file', fs.createReadStream(tempFile), {
-      filename: `audio.${extension}`,
-      contentType: mimeType
+    formData.append('file', fs.createReadStream(mp3File), {
+      filename: 'audio.mp3',
+      contentType: 'audio/mp3'
     });
-    formData.append('model', 'whisper-1');  // Always use whisper-1 for now
+    formData.append('model', 'whisper-1');
 
     console.log('Sending request to OpenAI...');
 
@@ -143,11 +176,12 @@ async function transcribeAudio(audioBlob, mimeType) {
 
     console.log('Transcription successful!');
 
-    // Clean up temp file
+    // Clean up temp files
     try {
-      fs.unlinkSync(tempFile);
+      if (tempFile && fs.existsSync(tempFile)) fs.unlinkSync(tempFile);
+      if (mp3File && fs.existsSync(mp3File)) fs.unlinkSync(mp3File);
     } catch (e) {
-      console.log('Could not delete temp file:', e.message);
+      console.log('Could not delete temp files:', e.message);
     }
 
     // Display transcript
