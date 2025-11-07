@@ -29,7 +29,15 @@ async function toggleRecording() {
 
 async function startRecording() {
   try {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const stream = await navigator.mediaDevices.getUserMedia({
+      audio: {
+        echoCancellation: true,
+        noiseSuppression: true,
+        sampleRate: 44100
+      }
+    });
+
+    console.log('Microphone stream obtained');
 
     // Reset UI
     document.getElementById('transcriptArea').classList.remove('visible');
@@ -45,16 +53,22 @@ async function startRecording() {
     }
 
     console.log('Using audio format:', mimeType);
-    mediaRecorder = new MediaRecorder(stream, { mimeType: mimeType });
+    mediaRecorder = new MediaRecorder(stream, {
+      mimeType: mimeType,
+      audioBitsPerSecond: 128000
+    });
 
     mediaRecorder.ondataavailable = (event) => {
+      console.log('Audio data chunk received, size:', event.data.size);
       if (event.data.size > 0) {
         audioChunks.push(event.data);
       }
     };
 
     mediaRecorder.onstop = async () => {
+      console.log('Recording stopped. Total chunks:', audioChunks.length);
       const audioBlob = new Blob(audioChunks, { type: mimeType });
+      console.log('Audio blob size:', audioBlob.size, 'bytes');
       await transcribeAudio(audioBlob, mimeType);
 
       // Stop all tracks
@@ -64,6 +78,7 @@ async function startRecording() {
     // Start recording with timeslice to ensure data is captured
     mediaRecorder.start(100); // Capture data every 100ms
     isRecording = true;
+    console.log('Recording started');
 
     // Update UI
     document.getElementById('recordBtn').classList.add('recording');
