@@ -42,7 +42,16 @@ async function startRecording() {
     document.getElementById('error').textContent = '';
     audioChunks = [];
 
-    mediaRecorder = new MediaRecorder(stream, { mimeType: 'audio/webm' });
+    // Try to use the best available audio format
+    let mimeType = 'audio/webm';
+    if (MediaRecorder.isTypeSupported('audio/mp4')) {
+      mimeType = 'audio/mp4';
+    } else if (MediaRecorder.isTypeSupported('audio/webm;codecs=opus')) {
+      mimeType = 'audio/webm;codecs=opus';
+    }
+
+    console.log('Using audio format:', mimeType);
+    mediaRecorder = new MediaRecorder(stream, { mimeType: mimeType });
 
     mediaRecorder.ondataavailable = (event) => {
       if (event.data.size > 0) {
@@ -51,8 +60,8 @@ async function startRecording() {
     };
 
     mediaRecorder.onstop = async () => {
-      const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
-      await transcribeAudio(audioBlob);
+      const audioBlob = new Blob(audioChunks, { type: mimeType });
+      await transcribeAudio(audioBlob, mimeType);
 
       // Stop all tracks
       stream.getTracks().forEach(track => track.stop());
@@ -86,28 +95,31 @@ async function stopRecording() {
   }
 }
 
-async function transcribeAudio(audioBlob) {
+async function transcribeAudio(audioBlob, mimeType) {
   try {
-    // Convert webm to a format OpenAI accepts
+    // Get file extension from mime type
+    const extension = mimeType.includes('mp4') ? 'mp4' : 'webm';
+
     const arrayBuffer = await audioBlob.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
 
-    // Save temporary file - using .wav extension for better compatibility
+    // Save temporary file
     const tempDir = os.tmpdir();
-    const tempFile = path.join(tempDir, `voice-buddy-${Date.now()}.wav`);
+    const tempFile = path.join(tempDir, `voice-buddy-${Date.now()}.${extension}`);
     fs.writeFileSync(tempFile, buffer);
 
     console.log('Audio file saved:', tempFile);
     console.log('File size:', buffer.length, 'bytes');
+    console.log('Mime type:', mimeType);
     console.log('Selected model:', selectedModel);
 
-    // Create form data
+    // Create form data with proper options
     const formData = new FormData();
     formData.append('file', fs.createReadStream(tempFile), {
-      filename: 'audio.wav',
-      contentType: 'audio/wav'
+      filename: `audio.${extension}`,
+      contentType: mimeType
     });
-    formData.append('model', selectedModel);
+    formData.append('model', 'whisper-1');  // Always use whisper-1 for now
 
     console.log('Sending request to OpenAI...');
 
