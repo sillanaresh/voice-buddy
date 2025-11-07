@@ -75,8 +75,8 @@ async function startRecording() {
       stream.getTracks().forEach(track => track.stop());
     };
 
-    // Start recording with timeslice to ensure data is captured
-    mediaRecorder.start(100); // Capture data every 100ms
+    // Start recording - no timeslice to get full quality
+    mediaRecorder.start(); // Will capture all data on stop
     isRecording = true;
     console.log('Recording started');
 
