@@ -4,10 +4,10 @@ const FormData = require('form-data');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
-const ffmpeg = require('fluent-ffmpeg');
+const { exec } = require('child_process');
+const { promisify } = require('util');
+const execPromise = promisify(exec);
 const ffmpegPath = require('@ffmpeg-installer/ffmpeg').path;
-
-ffmpeg.setFfmpegPath(ffmpegPath);
 
 let mediaRecorder;
 let audioChunks = [];
@@ -100,21 +100,17 @@ async function stopRecording() {
   }
 }
 
-function convertToMp3(inputFile, outputFile) {
-  return new Promise((resolve, reject) => {
-    ffmpeg(inputFile)
-      .toFormat('mp3')
-      .audioBitrate('128k')
-      .on('end', () => {
-        console.log('Audio conversion complete');
-        resolve(outputFile);
-      })
-      .on('error', (err) => {
-        console.error('Conversion error:', err);
-        reject(err);
-      })
-      .save(outputFile);
-  });
+async function convertToMp3(inputFile, outputFile) {
+  try {
+    const command = `"${ffmpegPath}" -i "${inputFile}" -codec:a libmp3lame -b:a 128k "${outputFile}"`;
+    console.log('Running ffmpeg conversion...');
+    await execPromise(command);
+    console.log('Audio conversion complete');
+    return outputFile;
+  } catch (error) {
+    console.error('Conversion error:', error);
+    throw new Error('Failed to convert audio to MP3: ' + error.message);
+  }
 }
 
 async function transcribeAudio(audioBlob, mimeType) {
