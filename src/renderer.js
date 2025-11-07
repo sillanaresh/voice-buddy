@@ -11,7 +11,7 @@ let isRecording = false;
 let selectedModel = 'whisper-1';
 
 // OpenAI API configuration
-const OPENAI_API_KEY = 'YOUR_API_KEY_HERE'; // Will be replaced with actual key
+const OPENAI_API_KEY = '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';
 
 async function closeWindow() {
   await ipcRenderer.invoke('hide-window');
