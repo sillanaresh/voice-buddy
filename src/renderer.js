@@ -148,11 +148,15 @@ async function transcribeAudio(audioBlob, mimeType) {
     const mp3Stats = fs.statSync(mp3File);
     console.log('MP3 file size:', mp3Stats.size, 'bytes');
 
-    // Create form data with MP3 file
+    // Read MP3 file into buffer (fs.createReadStream doesn't work well in Electron)
+    const mp3Buffer = fs.readFileSync(mp3File);
+    console.log('MP3 buffer size:', mp3Buffer.length, 'bytes');
+
+    // Create form data with MP3 buffer
     const formData = new FormData();
-    formData.append('file', fs.createReadStream(mp3File), {
+    formData.append('file', mp3Buffer, {
       filename: 'audio.mp3',
-      contentType: 'audio/mp3'
+      contentType: 'audio/mpeg'
     });
     formData.append('model', 'whisper-1');
 
