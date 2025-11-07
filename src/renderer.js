@@ -1,24 +1,11 @@
 const { ipcRenderer } = require('electron');
-const axios = require('axios');
-const FormData = require('form-data');
-const fs = require('fs');
-const path = require('path');
-const os = require('os');
-const { exec } = require('child_process');
-const { promisify } = require('util');
-const execPromise = promisify(exec);
-const ffmpegPath = require('@ffmpeg-installer/ffmpeg').path;
 
-console.log('=== VoiceBuddy Renderer Loaded - Version with Buffer Fix ===');
-console.log('FFmpeg path:', ffmpegPath);
+console.log('=== VoiceBuddy Renderer Loaded - Main Process Transcription ===');
 
 let mediaRecorder;
 let audioChunks = [];
 let isRecording = false;
 let selectedModel = 'whisper-1';
-
-// OpenAI API configuration
-const OPENAI_API_KEY = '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';
 
 async function closeWindow() {
   await ipcRenderer.invoke('hide-window');
@@ -103,120 +90,31 @@ async function stopRecording() {
   }
 }
 
-async function convertToMp3(inputFile, outputFile) {
-  try {
-    const command = `"${ffmpegPath}" -i "${inputFile}" -codec:a libmp3lame -b:a 128k "${outputFile}"`;
-    console.log('Running ffmpeg conversion...');
-    await execPromise(command);
-    console.log('Audio conversion complete');
-    return outputFile;
-  } catch (error) {
-    console.error('Conversion error:', error);
-    throw new Error('Failed to convert audio to MP3: ' + error.message);
-  }
-}
-
 async function transcribeAudio(audioBlob, mimeType) {
-  let tempFile;
-  let mp3File;
-
   try {
-    // Get file extension from mime type
-    const extension = mimeType.includes('mp4') ? 'mp4' : 'webm';
+    console.log('Renderer: Preparing audio for transcription');
 
     const arrayBuffer = await audioBlob.arrayBuffer();
-    const buffer = Buffer.from(arrayBuffer);
+    const audioData = Array.from(new Uint8Array(arrayBuffer));
 
-    // Save temporary file
-    const tempDir = os.tmpdir();
-    tempFile = path.join(tempDir, `voice-buddy-${Date.now()}.${extension}`);
-    fs.writeFileSync(tempFile, buffer);
+    console.log('Renderer: Audio size:', audioData.length, 'bytes');
+    console.log('Renderer: Calling main process for transcription...');
 
-    console.log('Audio file saved:', tempFile);
-    console.log('File size:', buffer.length, 'bytes');
-    console.log('Mime type:', mimeType);
-    console.log('Selected model:', selectedModel);
+    // Call main process to handle transcription (more reliable)
+    const result = await ipcRenderer.invoke('transcribe-audio', audioData, mimeType);
 
-    // Check if audio file is too small (likely empty or corrupted)
-    if (buffer.length < 2000) {
-      throw new Error('Recording too short or empty. Please record for at least 1-2 seconds.');
+    if (result.success) {
+      console.log('Renderer: Transcription successful!');
+      displayTranscript(result.text);
+    } else {
+      console.error('Renderer: Transcription failed:', result.error);
+      showError('Transcription failed: ' + result.error);
+      document.getElementById('status').textContent = 'Ready to record';
     }
-
-    // Convert to MP3 for better OpenAI compatibility
-    mp3File = path.join(tempDir, `voice-buddy-${Date.now()}.mp3`);
-    console.log('Converting audio to MP3...');
-    await convertToMp3(tempFile, mp3File);
-
-    // Check converted file size
-    const mp3Stats = fs.statSync(mp3File);
-    console.log('MP3 file size:', mp3Stats.size, 'bytes');
-
-    // Read MP3 file into buffer (fs.createReadStream doesn't work well in Electron)
-    const mp3Buffer = fs.readFileSync(mp3File);
-    console.log('MP3 buffer size:', mp3Buffer.length, 'bytes');
-
-    // Create form data with MP3 buffer
-    const formData = new FormData();
-    formData.append('file', mp3Buffer, {
-      filename: 'audio.mp3',
-      contentType: 'audio/mpeg'
-    });
-    formData.append('model', 'whisper-1');
-
-    console.log('Sending request to OpenAI...');
-
-    // Call OpenAI Whisper API
-    const response = await axios.post(
-      'https://api.openai.com/v1/audio/transcriptions',
-      formData,
-      {
-        headers: {
-          'Authorization': `Bearer ${OPENAI_API_KEY}`,
-          ...formData.getHeaders()
-        }
-      }
-    );
-
-    console.log('Transcription successful!');
-
-    // Clean up temp files
-    try {
-      if (tempFile && fs.existsSync(tempFile)) fs.unlinkSync(tempFile);
-      if (mp3File && fs.existsSync(mp3File)) fs.unlinkSync(mp3File);
-    } catch (e) {
-      console.log('Could not delete temp files:', e.message);
-    }
-
-    // Display transcript
-    const transcript = response.data.text;
-    displayTranscript(transcript);
 
   } catch (error) {
-    console.error('Transcription error details:', error);
-    let errorMsg = 'Failed to transcribe audio.';
-
-    if (error.response) {
-      console.error('Response status:', error.response.status);
-      console.error('Response data:', error.response.data);
-
-      if (error.response.status === 401) {
-        errorMsg = 'API key invalid. Please check configuration.';
-      } else if (error.response.status === 429) {
-        errorMsg = 'API rate limit reached. Please try again later.';
-      } else if (error.response.status === 400) {
-        errorMsg = 'Invalid audio format. ' + (error.response.data?.error?.message || '');
-      } else {
-        errorMsg = `Error ${error.response.status}: ` + (error.response.data?.error?.message || 'Unknown error');
-      }
-    } else if (error.request) {
-      console.error('No response received');
-      errorMsg = 'Network error. Check your internet connection.';
-    } else {
-      console.error('Error message:', error.message);
-      errorMsg = 'Error: ' + error.message;
-    }
-
-    showError(errorMsg);
+    console.error('Renderer: Error:', error);
+    showError('Error: ' + error.message);
     document.getElementById('status').textContent = 'Ready to record';
   }
 }
