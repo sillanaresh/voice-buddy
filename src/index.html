@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>VoiceBuddy</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: transparent;
+      -webkit-app-region: drag;
+      overflow: hidden;
+    }
+
+    .container {
+      width: 400px;
+      background: rgba(30, 30, 30, 0.95);
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    .header h2 {
+      color: #fff;
+      font-size: 20px;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    .status {
+      color: #888;
+      font-size: 14px;
+    }
+
+    .status.recording {
+      color: #ff4444;
+      animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+
+    .model-selector {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 20px;
+      -webkit-app-region: no-drag;
+    }
+
+    .model-btn {
+      flex: 1;
+      padding: 12px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 2px solid rgba(255, 255, 255, 0.2);
+      border-radius: 8px;
+      color: #fff;
+      font-size: 14px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .model-btn:hover {
+      background: rgba(255, 255, 255, 0.15);
+    }
+
+    .model-btn.active {
+      background: rgba(59, 130, 246, 0.3);
+      border-color: #3b82f6;
+    }
+
+    .controls {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      -webkit-app-region: no-drag;
+    }
+
+    .record-btn {
+      padding: 16px 32px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      border: none;
+      border-radius: 12px;
+      color: white;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .record-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 16px rgba(102, 126, 234, 0.4);
+    }
+
+    .record-btn:active {
+      transform: translateY(0);
+    }
+
+    .record-btn.recording {
+      background: linear-gradient(135deg, #ff4444 0%, #cc0000 100%);
+    }
+
+    .transcript-area {
+      margin-top: 16px;
+      padding: 16px;
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      max-height: 120px;
+      overflow-y: auto;
+      display: none;
+    }
+
+    .transcript-area.visible {
+      display: block;
+    }
+
+    .transcript-text {
+      color: #e0e0e0;
+      font-size: 14px;
+      line-height: 1.5;
+      margin-bottom: 12px;
+      word-wrap: break-word;
+    }
+
+    .copy-btn {
+      padding: 8px 16px;
+      background: rgba(59, 130, 246, 0.2);
+      border: 1px solid #3b82f6;
+      border-radius: 6px;
+      color: #3b82f6;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .copy-btn:hover {
+      background: rgba(59, 130, 246, 0.3);
+    }
+
+    .copy-btn.copied {
+      background: rgba(34, 197, 94, 0.2);
+      border-color: #22c55e;
+      color: #22c55e;
+    }
+
+    .close-btn {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      width: 24px;
+      height: 24px;
+      background: rgba(255, 255, 255, 0.1);
+      border: none;
+      border-radius: 50%;
+      color: #999;
+      font-size: 18px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+      -webkit-app-region: no-drag;
+    }
+
+    .close-btn:hover {
+      background: rgba(255, 255, 255, 0.2);
+      color: #fff;
+    }
+
+    .error {
+      color: #ff4444;
+      font-size: 13px;
+      text-align: center;
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <button class="close-btn" onclick="closeWindow()">×</button>
+
+    <div class="header">
+      <h2>VoiceBuddy</h2>
+      <div class="status" id="status">Ready to record</div>
+    </div>
+
+    <div class="model-selector">
+      <button class="model-btn active" data-model="whisper-1" onclick="selectModel('whisper-1')">
+        Whisper
+      </button>
+      <button class="model-btn" data-model="whisper-1" onclick="selectModel('whisper-1')">
+        Whisper Turbo
+      </button>
+    </div>
+
+    <div class="controls">
+      <button class="record-btn" id="recordBtn" onclick="toggleRecording()">
+        Start Recording
+      </button>
+      <div id="error" class="error"></div>
+    </div>
+
+    <div class="transcript-area" id="transcriptArea">
+      <div class="transcript-text" id="transcriptText"></div>
+      <button class="copy-btn" id="copyBtn" onclick="copyToClipboard()">Copy</button>
+    </div>
+  </div>
+
+  <script src="renderer.js"></script>
+</body>
+</html>
