@@ -19,12 +19,23 @@
 
     .container {
       width: 520px;
+      max-height: 380px;
       background: rgba(255, 255, 255, 0.98);
       border-radius: 16px;
       padding: 28px;
       box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
       backdrop-filter: blur(10px);
       border: 1px solid rgba(0, 0, 0, 0.1);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .content {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      overflow-y: auto;
+      padding-top: 12px;
     }
 
     .header {
@@ -57,7 +68,6 @@
     .model-selector {
       display: flex;
       gap: 12px;
-      margin-bottom: 20px;
       -webkit-app-region: no-drag;
     }
 
@@ -127,7 +137,7 @@
       background: #f9fafb;
       border-radius: 8px;
       border: 1px solid #e5e7eb;
-      max-height: 260px;
+      max-height: 200px;
       overflow-y: auto;
       display: none;
     }
@@ -148,23 +158,25 @@
 
     .copy-btn {
       padding: 8px 16px;
-      background: #3b82f6;
-      border: 1px solid #3b82f6;
+      background: #bfdbfe;
+      border: 1px solid #93c5fd;
       border-radius: 6px;
-      color: white;
+      color: #1e3a8a;
       font-size: 13px;
       cursor: pointer;
       transition: all 0.2s;
     }
 
     .copy-btn:hover {
-      background: #2563eb;
-      border-color: #2563eb;
+      background: #93c5fd;
+      border-color: #60a5fa;
     }
 
     .copy-btn.copied {
-      background: #10b981;
-      border-color: #10b981;
+      background: #2563eb;
+      border-color: #1d4ed8;
+      color: #ffffff;
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.2);
     }
 
     .close-btn {
@@ -203,30 +215,32 @@
   <div class="container">
     <button class="close-btn" onclick="closeWindow()">×</button>
 
-    <div class="header">
-      <h2>VoiceBuddy</h2>
-      <div class="status" id="status">Ready to record</div>
-    </div>
+    <div class="content">
+      <div class="header">
+        <h2>VoiceBuddy</h2>
+        <div class="status" id="status">Ready to record</div>
+      </div>
 
-    <div class="model-selector">
-      <button class="model-btn active" data-model="whisper-1" onclick="selectModel('whisper-1')">
-        Whisper
-      </button>
-      <button class="model-btn" data-model="whisper-1" onclick="selectModel('whisper-1')">
-        Whisper Turbo
-      </button>
-    </div>
+      <div class="model-selector">
+        <button class="model-btn active" data-model="whisper-1" onclick="selectModel('whisper-1')">
+          Whisper
+        </button>
+        <button class="model-btn" data-model="whisper-1" onclick="selectModel('whisper-1')">
+          Whisper Turbo
+        </button>
+      </div>
 
-    <div class="controls">
-      <button class="record-btn" id="recordBtn" onclick="toggleRecording()">
-        Start Recording
-      </button>
-      <div id="error" class="error"></div>
-    </div>
+      <div class="controls">
+        <button class="record-btn" id="recordBtn" onclick="toggleRecording()">
+          Start Recording
+        </button>
+        <div id="error" class="error"></div>
+      </div>
 
-    <div class="transcript-area" id="transcriptArea">
-      <div class="transcript-text" id="transcriptText"></div>
-      <button class="copy-btn" id="copyBtn" onclick="copyToClipboard()">Copy</button>
+      <div class="transcript-area" id="transcriptArea">
+        <div class="transcript-text" id="transcriptText"></div>
+        <button class="copy-btn" id="copyBtn" onclick="copyToClipboard()">Copy</button>
+      </div>
     </div>
   </div>
 
