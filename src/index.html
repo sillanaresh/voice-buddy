@@ -139,7 +139,6 @@
       background: #f9fafb;
       border-radius: 8px;
       border: 1px solid #e5e7eb;
-      max-height: 240px;
       display: none;
       flex-direction: column;
       gap: 12px;
@@ -147,6 +146,12 @@
 
     .transcript-area.visible {
       display: flex;
+    }
+
+    .transcript-scroll {
+      max-height: 240px;
+      overflow-y: auto;
+      padding-right: 6px;
     }
 
     .transcript-text {
@@ -157,9 +162,6 @@
       word-wrap: break-word;
       white-space: pre-wrap;
       min-height: 40px;
-      flex: 1 1 auto;
-      overflow-y: auto;
-      padding-right: 6px;
     }
 
     .copy-btn {
@@ -247,7 +249,9 @@
       </div>
 
       <div class="transcript-area" id="transcriptArea">
-        <div class="transcript-text" id="transcriptText"></div>
+        <div class="transcript-scroll" id="transcriptScroll">
+          <div class="transcript-text" id="transcriptText"></div>
+        </div>
         <button class="copy-btn" id="copyBtn" onclick="copyToClipboard()">Copy</button>
       </div>
     </div>

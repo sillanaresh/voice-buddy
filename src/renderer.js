@@ -102,7 +102,10 @@ async function stopRecording() {
 
 function displayTranscript(text) {
   document.getElementById('transcriptText').textContent = text;
-  document.getElementById('transcriptText').scrollTop = 0;
+  const scrollContainer = document.getElementById('transcriptScroll');
+  if (scrollContainer) {
+    scrollContainer.scrollTop = 0;
+  }
   document.getElementById('transcriptArea').classList.add('visible');
   document.getElementById('status').textContent = 'Transcription complete!';
 
