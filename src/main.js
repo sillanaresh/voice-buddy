@@ -3,7 +3,7 @@ const path = require('path');
 const axios = require('axios');
 const FormData = require('form-data');
 const fs = require('fs');
-const { exec } = require('child_process');
+const { exec, spawn } = require('child_process');
 const { promisify } = require('util');
 const os = require('os');
 const execPromise = promisify(exec);
@@ -15,8 +15,8 @@ let mainWindow;
 
 function createWindow() {
   mainWindow = new BrowserWindow({
-    width: 400,
-    height: 300,
+    width: 560,
+    height: 460,
     frame: false,
     transparent: true,
     alwaysOnTop: true,
@@ -85,6 +85,7 @@ ipcMain.handle('copy-to-clipboard', (event, text) => {
 // Recording state
 let recordingProcess = null;
 let recordingFile = null;
+let recordingFinished = null;
 
 // Start recording with sox
 ipcMain.handle('start-recording', async () => {
@@ -95,11 +96,24 @@ ipcMain.handle('start-recording', async () => {
     console.log('Main process: Starting sox recording...');
     console.log('Main process: Output file:', recordingFile);
 
-    // Start sox recording process in background
-    recordingProcess = exec(`rec -V0 "${recordingFile}" rate 16k channels 1`, (error) => {
-      if (error && error.signal !== 'SIGTERM') {
+    const soxCommand = process.env.SOX_PATH || 'rec';
+    const soxArgs = ['-q', recordingFile, 'rate', '16k', 'channels', '1'];
+
+    recordingProcess = spawn(soxCommand, soxArgs, {
+      stdio: 'ignore',
+      env: process.env
+    });
+
+    recordingFinished = new Promise((resolve, reject) => {
+      recordingProcess.once('error', (error) => {
         console.error('Recording error:', error);
-      }
+        resolve({ success: false, error: error.message });
+      });
+
+      recordingProcess.once('close', (code, signal) => {
+        console.log('Main process: Recording process exited', { code, signal });
+        resolve({ success: true });
+      });
     });
 
     return { success: true, message: 'Recording started' };
@@ -118,11 +132,24 @@ ipcMain.handle('stop-recording', async () => {
 
     console.log('Main process: Stopping recording...');
 
-    // Stop the recording process
-    recordingProcess.kill('SIGTERM');
+    const wasKilled = recordingProcess.kill('SIGINT');
+    if (!wasKilled) {
+      console.warn('Main process: Recording process already stopped');
+    }
 
-    // Wait a bit for file to be written
-    await new Promise(resolve => setTimeout(resolve, 500));
+    let recordingResult = { success: true };
+    if (recordingFinished) {
+      recordingResult = await recordingFinished;
+    }
+
+    if (!recordingResult.success) {
+      recordingProcess = null;
+      recordingFinished = null;
+      return { success: false, error: recordingResult.error || 'Recording failed' };
+    }
+
+    // Give filesystem a brief moment to flush metadata
+    await new Promise(resolve => setTimeout(resolve, 200));
 
     // Check if file exists and has content
     if (!fs.existsSync(recordingFile)) {
@@ -137,6 +164,7 @@ ipcMain.handle('stop-recording', async () => {
     }
 
     recordingProcess = null;
+    recordingFinished = null;
     return { success: true, file: recordingFile };
 
   } catch (error) {
@@ -179,6 +207,7 @@ ipcMain.handle('transcribe-audio', async (event, wavFile) => {
       contentType: 'audio/mpeg'
     });
     formData.append('model', 'whisper-1');
+    formData.append('language', 'en');
 
     console.log('Main process: Sending to OpenAI...');
     const response = await axios.post(
