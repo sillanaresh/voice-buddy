@@ -121,11 +121,14 @@ async function copyToClipboard() {
     // Update button
     const btn = document.getElementById('copyBtn');
     const originalLabel = btn.getAttribute('aria-label') || 'Copy transcript';
+    const originalTitle = btn.getAttribute('title') || 'Copy transcript';
     btn.setAttribute('aria-label', 'Copied!');
+    btn.setAttribute('title', 'Copied!');
     btn.classList.add('copied');
 
     setTimeout(() => {
       btn.setAttribute('aria-label', originalLabel);
+      btn.setAttribute('title', originalTitle);
       btn.classList.remove('copied');
     }, 2000);
   }
