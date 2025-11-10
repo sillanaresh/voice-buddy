@@ -120,12 +120,12 @@ async function copyToClipboard() {
 
     // Update button
     const btn = document.getElementById('copyBtn');
-    const originalText = btn.textContent;
-    btn.textContent = 'Copied!';
+    const originalLabel = btn.getAttribute('aria-label') || 'Copy transcript';
+    btn.setAttribute('aria-label', 'Copied!');
     btn.classList.add('copied');
 
     setTimeout(() => {
-      btn.textContent = originalText;
+      btn.setAttribute('aria-label', originalLabel);
       btn.classList.remove('copied');
     }, 2000);
   }

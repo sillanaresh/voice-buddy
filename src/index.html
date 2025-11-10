@@ -134,6 +134,7 @@
     }
 
     .transcript-area {
+      position: relative;
       margin-top: 16px;
       padding: 16px;
       background: #f9fafb;
@@ -164,30 +165,38 @@
       min-height: 40px;
     }
 
-    .copy-btn {
-      padding: 8px 16px;
-      background: #e6efff;
+    .copy-icon {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      width: 28px;
+      height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       border: 1px solid #cfdcff;
       border-radius: 6px;
+      background: rgba(230, 239, 255, 0.9);
       color: #1e3a8a;
-      font-size: 13px;
       cursor: pointer;
-      transition: background 0.2s, border-color 0.2s, color 0.2s, transform 0.2s;
-      align-self: flex-start;
-      flex-shrink: 0;
+      transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
     }
 
-    .copy-btn:hover {
+    .copy-icon:hover {
       background: #d6e6ff;
       border-color: #b7ceff;
     }
 
-    .copy-btn.copied {
+    .copy-icon svg {
+      width: 14px;
+      height: 14px;
+    }
+
+    .copy-icon.copied {
       background: #60a5fa;
       border-color: #2563eb;
       color: #ffffff;
       box-shadow: 0 4px 12px rgba(59, 130, 246, 0.25);
-      transform: translateY(-1px);
     }
 
     .close-btn {
@@ -249,10 +258,15 @@
       </div>
 
       <div class="transcript-area" id="transcriptArea">
+        <button class="copy-icon" id="copyBtn" onclick="copyToClipboard()" aria-label="Copy transcript">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="9" y="9" width="13" height="13" rx="2"></rect>
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+          </svg>
+        </button>
         <div class="transcript-scroll" id="transcriptScroll">
           <div class="transcript-text" id="transcriptText"></div>
         </div>
-        <button class="copy-btn" id="copyBtn" onclick="copyToClipboard()">Copy</button>
       </div>
     </div>
   </div>
