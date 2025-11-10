@@ -13,6 +13,7 @@
     body {
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       background: transparent;
+      -webkit-app-region: drag;
       overflow: hidden;
     }
 
@@ -28,7 +29,7 @@
       flex-direction: column;
       position: relative;
       overflow: hidden;
-      -webkit-app-region: no-drag;
+      -webkit-app-region: drag;
     }
 
     .content {
@@ -42,7 +43,6 @@
     .header {
       text-align: center;
       line-height: 1.4;
-      -webkit-app-region: drag;
     }
 
     .header h1 {
@@ -216,7 +216,6 @@
       -webkit-app-region: no-drag;
       touch-action: pan-y;
       max-height: 320px;
-      overscroll-behavior: contain;
     }
 
     .transcript-text {
