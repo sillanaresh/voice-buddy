@@ -17,48 +17,46 @@
       overflow: hidden;
     }
 
-    .container {
-      width: 520px;
-      height: 380px;
+    .overlay {
+      width: 540px;
+      height: 400px;
       background: rgba(255, 255, 255, 0.98);
-      border-radius: 16px;
-      padding: 28px;
-      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
-      backdrop-filter: blur(10px);
-      border: 1px solid rgba(0, 0, 0, 0.1);
+      border-radius: 20px;
+      padding: 32px;
+      box-shadow: 0 20px 45px rgba(15, 23, 42, 0.25);
+      border: 1px solid rgba(148, 163, 184, 0.25);
       display: flex;
       flex-direction: column;
+      position: relative;
       overflow: hidden;
     }
 
     .content {
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 18px;
       flex: 1 1 auto;
-      overflow-y: auto;
-      padding-top: 12px;
+      overflow: hidden;
     }
 
     .header {
       text-align: center;
-      margin-bottom: 20px;
+      line-height: 1.4;
     }
 
-    .header h2 {
-      color: #1f2937;
-      font-size: 20px;
+    .header h1 {
+      font-size: 22px;
       font-weight: 600;
-      margin-bottom: 8px;
+      color: #0f172a;
     }
 
     .status {
-      color: #6b7280;
       font-size: 14px;
+      color: #64748b;
     }
 
     .status.recording {
-      color: #ff4444;
+      color: #ef4444;
       animation: pulse 1.5s infinite;
     }
 
@@ -75,28 +73,30 @@
 
     .model-btn {
       flex: 1;
-      padding: 10px;
-      background: #f5f5f8;
-      border: 2px solid #e5e7eb;
-      border-radius: 8px;
-      color: #374151;
-      font-size: 13px;
+      padding: 12px;
+      border-radius: 12px;
+      border: 1.5px solid transparent;
+      background: #eef2ff;
+      color: #334155;
+      font-size: 14px;
+      font-weight: 500;
       cursor: pointer;
-      transition: all 0.2s;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border 0.2s ease;
     }
 
     .model-btn:hover {
-      background: #e9eef7;
-      border-color: #d1d9e6;
+      transform: translateY(-1px);
+      box-shadow: 0 10px 20px rgba(148, 163, 184, 0.2);
     }
 
     .model-btn.active {
-      background: #e4f1ff;
-      border-color: #8ec5ff;
-      color: #1e3a8a;
+      background: #dbeafe;
+      border-color: #60a5fa;
+      color: #1d4ed8;
+      box-shadow: 0 12px 24px rgba(96, 165, 250, 0.25);
     }
 
-    .controls {
+    .record-section {
       display: flex;
       flex-direction: column;
       gap: 12px;
@@ -104,21 +104,20 @@
     }
 
     .record-btn {
-      padding: 12px 24px;
-      background: #60a5fa;
-      border: none;
-      border-radius: 12px;
-      color: white;
-      font-size: 15px;
+      padding: 14px 28px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #3b82f6, #2563eb);
+      color: #fff;
+      font-size: 16px;
       font-weight: 600;
+      border: none;
       cursor: pointer;
-      transition: transform 0.2s, box-shadow 0.2s;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
     }
 
     .record-btn:hover {
-      background: #3b82f6;
       transform: translateY(-2px);
-      box-shadow: 0 6px 14px rgba(96, 165, 250, 0.28);
+      box-shadow: 0 18px 30px rgba(37, 99, 235, 0.35);
     }
 
     .record-btn:active {
@@ -126,66 +125,65 @@
     }
 
     .record-btn.recording {
-      background: #f87171;
+      background: linear-gradient(135deg, #ef4444, #dc2626);
+      box-shadow: 0 18px 30px rgba(220, 38, 38, 0.35);
     }
 
-    .record-btn.recording:hover {
-      background: #ef4444;
+    .error {
+      font-size: 13px;
+      color: #ef4444;
+      text-align: center;
+      min-height: 18px;
     }
 
-    .transcript-area {
+    .transcript-card {
       position: relative;
-      margin-top: 16px;
-      padding: 20px 20px 16px 16px;
-      background: #f9fafb;
-      border-radius: 8px;
-      border: 1px solid #e5e7eb;
+      flex: 1 1 auto;
+      background: #f8fafc;
+      border-radius: 16px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      padding: 20px 20px 16px 20px;
       display: none;
       flex-direction: column;
       gap: 12px;
+      overflow: hidden;
     }
 
-    .transcript-area.visible {
+    .transcript-card.visible {
       display: flex;
     }
 
-    .transcript-scroll {
-      max-height: 220px;
-      overflow-y: auto;
-      padding-right: 6px;
-      flex: 1 1 auto;
+    .transcript-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
     }
 
-    .transcript-text {
-      color: #1f2937;
+    .transcript-title {
       font-size: 14px;
-      line-height: 1.6;
-      margin-bottom: 0;
-      word-wrap: break-word;
-      white-space: pre-wrap;
-      min-height: 40px;
+      font-weight: 600;
+      color: #0f172a;
     }
 
     .copy-icon {
-      position: absolute;
-      top: 10px;
-      right: 10px;
       width: 32px;
       height: 32px;
-      display: flex;
+      display: inline-flex;
       align-items: center;
       justify-content: center;
-      border: 1px solid #cfdcff;
-      border-radius: 8px;
-      background: #e6efff;
-      color: #1e3a8a;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.4);
+      background: rgba(226, 232, 240, 0.6);
+      color: #1d4ed8;
       cursor: pointer;
-      transition: background 0.2s, border-color 0.2s, color 0.2s, transform 0.2s;
+      transition: background 0.2s ease, border 0.2s ease, transform 0.2s ease;
+      -webkit-app-region: no-drag;
     }
 
     .copy-icon:hover {
-      background: #d6e6ff;
-      border-color: #b7ceff;
+      background: rgba(191, 219, 254, 0.8);
+      border-color: #60a5fa;
       transform: translateY(-1px);
     }
 
@@ -194,88 +192,95 @@
       height: 16px;
     }
 
-    .copy-icon svg path,
-    .copy-icon svg rect {
-      stroke: currentColor;
-    }
-
     .copy-icon.copied {
       background: #60a5fa;
       border-color: #2563eb;
-      color: #ffffff;
-      box-shadow: 0 4px 12px rgba(59, 130, 246, 0.25);
-      transform: translateY(-2px);
+      color: #fff;
+      box-shadow: 0 14px 24px rgba(96, 165, 250, 0.35);
+    }
+
+    .copy-icon.copied svg {
+      stroke: #fff;
+    }
+
+    .transcript-body {
+      flex: 1 1 auto;
+      overflow-y: auto;
+      padding-right: 6px;
+    }
+
+    .transcript-text {
+      font-size: 14px;
+      color: #0f172a;
+      line-height: 1.6;
+      white-space: pre-wrap;
     }
 
     .close-btn {
       position: absolute;
-      top: 12px;
-      right: 12px;
-      width: 28px;
-      height: 28px;
-      background: #f3f4f6;
+      top: 14px;
+      right: 14px;
+      width: 30px;
+      height: 30px;
       border: none;
       border-radius: 50%;
-      color: #6b7280;
+      background: rgba(226, 232, 240, 0.85);
+      color: #475569;
       font-size: 18px;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
-      transition: all 0.2s;
+      transition: background 0.2s ease, transform 0.2s ease;
       -webkit-app-region: no-drag;
     }
 
     .close-btn:hover {
-      background: #e5e7eb;
-      color: #374151;
-    }
-
-    .error {
-      color: #ef4444;
-      font-size: 13px;
-      text-align: center;
-      margin-top: 8px;
+      background: rgba(203, 213, 225, 0.95);
+      transform: translateY(-1px);
     }
   </style>
 </head>
 <body>
-  <div class="container">
-    <button class="close-btn" onclick="closeWindow()">×</button>
+  <div class="overlay">
+    <button class="close-btn" onclick="closeWindow()" aria-label="Close overlay">×</button>
 
     <div class="content">
-      <div class="header">
-        <h2>VoiceBuddy</h2>
-        <div class="status" id="status">Ready to record</div>
-      </div>
+      <header class="header">
+        <h1>VoiceBuddy</h1>
+        <p class="status" id="status">Ready to record</p>
+      </header>
 
       <div class="model-selector">
-        <button class="model-btn active" data-model="whisper-1" onclick="selectModel('whisper-1')">
+        <button class="model-btn active" data-model="whisper-1" onclick="selectModel(event, 'whisper-1')">
           Whisper
         </button>
-        <button class="model-btn" data-model="whisper-1" onclick="selectModel('whisper-1')">
+        <button class="model-btn" data-model="whisper-1" onclick="selectModel(event, 'whisper-1')">
           Whisper Turbo
         </button>
       </div>
 
-      <div class="controls">
+      <div class="record-section">
         <button class="record-btn" id="recordBtn" onclick="toggleRecording()">
           Start Recording
         </button>
         <div id="error" class="error"></div>
       </div>
 
-      <div class="transcript-area" id="transcriptArea">
-        <button class="copy-icon" id="copyBtn" onclick="copyToClipboard()" aria-label="Copy transcript">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="9" y="9" width="13" height="13" rx="2"></rect>
-            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-          </svg>
-        </button>
-        <div class="transcript-scroll" id="transcriptScroll">
+      <section class="transcript-card" id="transcriptCard">
+        <div class="transcript-header">
+          <span class="transcript-title">Transcript</span>
+          <button class="copy-icon" id="copyBtn" onclick="copyToClipboard()" title="Copy transcript" aria-label="Copy transcript">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="9" y="9" width="13" height="13" rx="2"></rect>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            </svg>
+          </button>
+        </div>
+        <div class="transcript-body" id="transcriptScroll">
           <div class="transcript-text" id="transcriptText"></div>
         </div>
-      </div>
+      </section>
     </div>
   </div>
 

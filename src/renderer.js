@@ -9,12 +9,12 @@ async function closeWindow() {
   await ipcRenderer.invoke('hide-window');
 }
 
-function selectModel(model) {
+function selectModel(event, model) {
   selectedModel = model;
-  document.querySelectorAll('.model-btn').forEach(btn => {
-    btn.classList.remove('active');
-  });
-  event.target.classList.add('active');
+  document.querySelectorAll('.model-btn').forEach(btn => btn.classList.remove('active'));
+  if (event?.currentTarget) {
+    event.currentTarget.classList.add('active');
+  }
 }
 
 async function toggleRecording() {
@@ -30,7 +30,10 @@ async function startRecording() {
     console.log('Renderer: Starting sox recording...');
 
     // Reset UI
-    document.getElementById('transcriptArea').classList.remove('visible');
+    const transcriptCard = document.getElementById('transcriptCard');
+    if (transcriptCard) {
+      transcriptCard.classList.remove('visible');
+    }
     document.getElementById('error').textContent = '';
 
     // Start recording in main process using sox
@@ -101,16 +104,20 @@ async function stopRecording() {
 }
 
 function displayTranscript(text) {
-  document.getElementById('transcriptText').textContent = text;
+  const textEl = document.getElementById('transcriptText');
   const scrollContainer = document.getElementById('transcriptScroll');
-  if (scrollContainer) {
-    scrollContainer.scrollTop = 0;
-  }
-  document.getElementById('transcriptArea').classList.add('visible');
-  document.getElementById('status').textContent = 'Transcription complete!';
+  const card = document.getElementById('transcriptCard');
+  const copyBtn = document.getElementById('copyBtn');
 
-  // Auto-copy to clipboard
-  copyToClipboard();
+  if (!textEl || !card || !copyBtn) return;
+
+  textEl.textContent = text;
+  if (scrollContainer) scrollContainer.scrollTop = 0;
+  card.classList.add('visible');
+  copyBtn.classList.remove('copied');
+  copyBtn.setAttribute('aria-label', 'Copy transcript');
+  copyBtn.setAttribute('title', 'Copy transcript');
+  document.getElementById('status').textContent = 'Transcription complete!';
 }
 
 async function copyToClipboard() {
