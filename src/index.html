@@ -18,7 +18,7 @@
     }
 
     .overlay {
-      width: 580px;
+      width: 540px;
       height: 400px;
       background: rgba(255, 255, 255, 0.98);
       border-radius: 20px;
@@ -29,6 +29,7 @@
       flex-direction: column;
       position: relative;
       overflow: hidden;
+      -webkit-app-region: drag;
     }
 
     .content {
@@ -37,7 +38,6 @@
       gap: 18px;
       flex: 1 1 auto;
       overflow: hidden;
-      -webkit-app-region: no-drag;
     }
 
     .header {
@@ -83,6 +83,7 @@
       font-weight: 500;
       cursor: pointer;
       transition: transform 0.2s ease, box-shadow 0.2s ease, border 0.2s ease;
+      -webkit-app-region: no-drag;
     }
 
     .model-btn:hover {
@@ -114,6 +115,7 @@
       border: none;
       cursor: pointer;
       transition: transform 0.2s ease, box-shadow 0.2s ease;
+      -webkit-app-region: no-drag;
     }
 
     .record-btn:hover {
@@ -149,8 +151,8 @@
       gap: 12px;
       overflow: hidden;
       -webkit-app-region: no-drag;
-      min-height: 260px;
-      max-height: 320px;
+      min-height: 320px;
+      max-height: 360px;
     }
 
     .transcript-card.visible {
@@ -213,7 +215,7 @@
       padding-right: 6px;
       -webkit-app-region: no-drag;
       touch-action: pan-y;
-      max-height: 280px;
+      max-height: 320px;
     }
 
     .transcript-text {
