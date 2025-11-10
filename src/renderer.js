@@ -105,14 +105,13 @@ async function stopRecording() {
 
 function displayTranscript(text) {
   const textEl = document.getElementById('transcriptText');
-  const scrollContainer = document.getElementById('transcriptScroll');
   const card = document.getElementById('transcriptCard');
   const copyBtn = document.getElementById('copyBtn');
 
   if (!textEl || !card || !copyBtn) return;
 
-  textEl.textContent = text;
-  if (scrollContainer) scrollContainer.scrollTop = 0;
+  textEl.value = text;
+  textEl.scrollTop = 0;
   card.classList.add('visible');
   copyBtn.classList.remove('copied');
   copyBtn.setAttribute('aria-label', 'Copy transcript');
@@ -121,7 +120,7 @@ function displayTranscript(text) {
 }
 
 async function copyToClipboard() {
-  const text = document.getElementById('transcriptText').textContent;
+  const text = document.getElementById('transcriptText').value;
   if (text) {
     await ipcRenderer.invoke('copy-to-clipboard', text);
 

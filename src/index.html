@@ -210,20 +210,27 @@
 
     .transcript-body {
       flex: 1 1 auto;
-      overflow-y: auto;
-      padding-right: 6px;
+      display: flex;
+      overflow: hidden;
       -webkit-app-region: no-drag;
-      touch-action: pan-y;
-      height: 100%;
-      -webkit-overflow-scrolling: touch;
-      min-height: 0;
     }
 
     .transcript-text {
+      flex: 1 1 auto;
+      border: none;
+      background: transparent;
+      resize: none;
       font-size: 14px;
       color: #0f172a;
       line-height: 1.6;
+      padding-right: 4px;
+      overflow-y: auto;
       white-space: pre-wrap;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .transcript-text:focus {
+      outline: none;
     }
 
     .close-btn {
@@ -287,8 +294,8 @@
             </svg>
           </button>
         </div>
-        <div class="transcript-body" id="transcriptScroll">
-          <div class="transcript-text" id="transcriptText"></div>
+        <div class="transcript-body">
+          <textarea class="transcript-text" id="transcriptText" readonly spellcheck="false"></textarea>
         </div>
       </section>
     </div>
