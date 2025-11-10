@@ -110,8 +110,11 @@ function displayTranscript(text) {
 
   if (!textEl || !card || !copyBtn) return;
 
-  textEl.value = text;
-  textEl.scrollTop = 0;
+  textEl.textContent = text;
+  const bodyEl = document.getElementById('transcriptBody');
+  if (bodyEl) {
+    bodyEl.scrollTop = 0;
+  }
   card.classList.add('visible');
   copyBtn.classList.remove('copied');
   copyBtn.setAttribute('aria-label', 'Copy transcript');
@@ -120,7 +123,7 @@ function displayTranscript(text) {
 }
 
 async function copyToClipboard() {
-  const text = document.getElementById('transcriptText').value;
+  const text = document.getElementById('transcriptText').textContent;
   if (text) {
     await ipcRenderer.invoke('copy-to-clipboard', text);
 
