@@ -4,6 +4,7 @@ console.log('=== VoiceBuddy Renderer Loaded - Sox Recording ===');
 
 let isRecording = false;
 let selectedModel = 'whisper-1';
+let transcriptScrollInitialized = false;
 
 async function closeWindow() {
   await ipcRenderer.invoke('hide-window');
@@ -107,6 +108,7 @@ function displayTranscript(text) {
   const textEl = document.getElementById('transcriptText');
   const card = document.getElementById('transcriptCard');
   const copyBtn = document.getElementById('copyBtn');
+  initializeTranscriptScroll();
 
   if (!textEl || !card || !copyBtn) return;
 
@@ -146,4 +148,38 @@ async function copyToClipboard() {
 function showError(message) {
   document.getElementById('error').textContent = message;
   document.getElementById('status').textContent = 'Ready to record';
+}
+
+function initializeTranscriptScroll() {
+  if (transcriptScrollInitialized) return;
+  const bodyEl = document.getElementById('transcriptBody');
+  if (!bodyEl) return;
+
+  bodyEl.addEventListener('wheel', (event) => {
+    bodyEl.scrollTop += event.deltaY;
+    event.preventDefault();
+  }, { passive: false });
+
+  let touchStartY = null;
+
+  bodyEl.addEventListener('touchstart', (event) => {
+    if (event.touches.length === 1) {
+      touchStartY = event.touches[0].clientY;
+    }
+  }, { passive: true });
+
+  bodyEl.addEventListener('touchmove', (event) => {
+    if (touchStartY === null) return;
+    const currentY = event.touches[0].clientY;
+    const deltaY = touchStartY - currentY;
+    bodyEl.scrollTop += deltaY;
+    touchStartY = currentY;
+    event.preventDefault();
+  }, { passive: false });
+
+  bodyEl.addEventListener('touchend', () => {
+    touchStartY = null;
+  });
+
+  transcriptScrollInitialized = true;
 }
